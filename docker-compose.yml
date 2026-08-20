@@ -1,0 +1,43 @@
+services:
+  db:
+    image: mariadb:11
+    container_name: choixanh-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootsecret}
+      MARIADB_DATABASE: ${DB_NAME:-choixanh}
+      MARIADB_USER: ${DB_USER:-choixanh}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-change-me-strong-password}
+      MARIADB_AUTO_UPGRADE: "1"
+      TZ: Asia/Ho_Chi_Minh
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "${DB_PUBLISH_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  app:
+    build: .
+    container_name: choixanh-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${PORT:-3000}:3000"
+
+volumes:
+  mariadb_data:
