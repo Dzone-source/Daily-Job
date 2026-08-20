@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.log
+.DS_Store
+coverage/
+.idea/
+.vscode/
+npm-debug.log*
+data/
+mariadb-data/
